@@ -7,12 +7,14 @@ from .security import Principal, get_principal
 from .tenancy import TenantScope, ScopedRepository, get_tenant_scope
 from .workspaces import router as workspaces_router
 from .integrations import router as integrations_router
+from .agents import router as agents_router
 
 
 def create_app() -> FastAPI:
     app = FastAPI(title="App Flame Identity & Security Foundation", version="0.2.0")
     app.include_router(workspaces_router)
     app.include_router(integrations_router)
+    app.include_router(agents_router)
 
     @app.on_event("startup")
     def connect_database() -> None:
