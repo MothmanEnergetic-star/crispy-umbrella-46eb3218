@@ -93,14 +93,24 @@ class ScopedRepository:
             if key in item and item[key] != expected:
                 raise ValueError(f"Cannot write outside authorized {key}")
             item[key] = expected
-        item.setdefault("created_by", self._scope.user_id)
+        item["created_by"] = self._scope.user_id
         return self._collection.insert_one(item)
 
     def update_one(self, query: Mapping[str, Any], update: Mapping[str, Any], **kwargs: Any):
+        if not isinstance(update, Mapping) or not update:
+            raise ValueError("Only explicit Mongo update documents are supported")
         update_doc = dict(update)
-        for operator in ("$set", "$unset", "$rename", "$setOnInsert"):
-            fields = update_doc.get(operator, {})
-            if any(key.split(".")[0] in {"workspace_id", "business_id", "created_by"} for key in fields):
+        allowed_operators = {
+            "$set", "$unset", "$inc", "$min", "$max", "$mul",
+            "$addToSet", "$pop", "$pull", "$pullAll", "$push", "$currentDate",
+        }
+        if not all(key in allowed_operators for key in update_doc):
+            raise ValueError("Unsupported or unsafe Mongo update operator")
+        immutable = {"workspace_id", "business_id", "created_by"}
+        for fields in update_doc.values():
+            if not isinstance(fields, Mapping):
+                raise ValueError("Mongo update operator values must be objects")
+            if any(key.split(".")[0] in immutable for key in fields):
                 raise ValueError("Tenant ownership fields are immutable")
         return self._collection.update_one(self._filter(query), update_doc, **kwargs)
 
