@@ -53,7 +53,7 @@ def make_token(key, **overrides):
         "iss": "https://issuer.example/", "aud": "app-flame-api",
         "sub": "user-1", "jti": "token-1",
         "exp": datetime.now(timezone.utc) + timedelta(minutes=5),
-        "email": "person@example.com",
+        "email": "person@example.com", "email_verified": True,
     }
     claims.update(overrides)
     return jwt.encode(claims, key, algorithm="RS256")
@@ -64,6 +64,7 @@ def test_valid_oidc_token_returns_verified_principal(signing_key, settings):
     principal = verify_access_token(token, settings, FakeRevocations(), FakeJwks(signing_key.public_key()))
     assert principal.subject == "user-1"
     assert principal.token_id == "token-1"
+    assert principal.email_verified is True
 
 
 def test_revoked_session_is_rejected(signing_key, settings):
