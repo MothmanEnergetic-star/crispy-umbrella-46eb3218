@@ -5,10 +5,14 @@ from .audit import write_audit_event
 from .config import get_settings
 from .security import Principal, get_principal
 from .tenancy import TenantScope, ScopedRepository, get_tenant_scope
+from .workspaces import router as workspaces_router
+from .integrations import router as integrations_router
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="App Flame Identity & Security Foundation", version="0.1.0")
+    app = FastAPI(title="App Flame Identity & Security Foundation", version="0.2.0")
+    app.include_router(workspaces_router)
+    app.include_router(integrations_router)
 
     @app.on_event("startup")
     def connect_database() -> None:
@@ -19,6 +23,9 @@ def create_app() -> FastAPI:
         app.state.db = client[settings.mongodb_database]
         app.state.db.session_revocations.create_index("expires_at", expireAfterSeconds=0)
         app.state.db.audit_events.create_index([("workspace_id", 1), ("timestamp", -1)])
+        app.state.db.memberships.create_index([("workspace_id", 1), ("user_id", 1)], unique=True)
+        app.state.db.invitations.create_index("token_hash", unique=True)
+        app.state.db.integration_connections.create_index([("workspace_id", 1), ("provider", 1)])
 
     @app.on_event("shutdown")
     def close_database() -> None:
