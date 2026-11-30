@@ -18,6 +18,7 @@ class Principal:
     token_id: str
     expires_at: datetime
     email: str | None = None
+    email_verified: bool = False
 
 
 def verify_access_token(
@@ -58,6 +59,7 @@ def verify_access_token(
             token_id=str(claims["jti"]),
             expires_at=exp,
             email=claims.get("email"),
+            email_verified=claims.get("email_verified") is True,
         )
     except (jwt.PyJWTError, KeyError, TypeError, ValueError) as exc:
         raise HTTPException(
