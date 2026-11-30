@@ -86,10 +86,12 @@ def create_invitation(
     principal: Principal = Depends(get_principal),
 ):
     db = request.app.state.db
-    _admin(db, workspace_id, principal)
+    actor = _admin(db, workspace_id, principal)
     role = payload.role.strip().lower()
     if role not in ALLOWED_ROLES:
         raise HTTPException(status_code=422, detail="Unsupported invitation role")
+    if actor.get("role") != "owner" and role == "admin":
+        raise HTTPException(status_code=403, detail="Only the workspace owner may invite an admin")
     email = str(payload.email).strip().casefold()
     if db.invitations.find_one({
         "workspace_id": workspace_id, "email": email, "status": "pending",
