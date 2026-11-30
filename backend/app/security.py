@@ -33,12 +33,19 @@ def verify_access_token(
     identity headers are never accepted as authentication.
     """
     try:
+        algorithms = [item.strip() for item in settings.oidc_algorithms.split(",") if item.strip()]
+        asymmetric_algorithms = {
+            "RS256", "RS384", "RS512", "ES256", "ES384", "ES512",
+            "PS256", "PS384", "PS512", "EdDSA",
+        }
+        if not algorithms or not set(algorithms).issubset(asymmetric_algorithms):
+            raise ValueError("Only approved asymmetric OIDC signing algorithms are allowed")
         client = jwks_client or PyJWKClient(settings.oidc_jwks_url)
         signing_key = client.get_signing_key_from_jwt(token).key
         claims = jwt.decode(
             token,
             signing_key,
-            algorithms=[item.strip() for item in settings.oidc_algorithms.split(",")],
+            algorithms=algorithms,
             issuer=settings.oidc_issuer,
             audience=settings.oidc_audience,
             options={"require": ["exp", "iss", "aud", "sub", "jti"]},
