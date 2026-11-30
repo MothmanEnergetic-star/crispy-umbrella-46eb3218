@@ -113,6 +113,11 @@ def request_agent_approval(
     if not member:
         raise HTTPException(status_code=403, detail="Workspace membership required")
     _business(db, workspace_id, business_id)
+    if member.get("role") not in {"owner", "admin"} and not db.business_access.find_one({
+        "workspace_id": workspace_id, "business_id": business_id,
+        "user_id": principal.subject, "status": "active",
+    }):
+        raise HTTPException(status_code=403, detail="Business access denied")
     if not db.agent_identities.find_one({
         "_id": agent_id, "workspace_id": workspace_id, "business_id": business_id,
         "status": "active",
