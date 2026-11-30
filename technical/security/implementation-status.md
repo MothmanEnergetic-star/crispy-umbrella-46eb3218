@@ -8,13 +8,14 @@ This branch now contains a broader executable FastAPI + MongoDB identity/securit
 - OIDC JWT signature, issuer, audience, expiry, required-claim and asymmetric-algorithm verification.
 - Server-side session revocation denylist with MongoDB TTL expiry.
 - Workspace creation and owner membership bootstrap.
-- One-time, hashed workspace invitations with seven-day expiry and verified-email acceptance.
+- One-time, hashed workspace invitations with seven-day expiry and provider-verified-email acceptance.
 - Workspace role administration with owner/admin restrictions and self-escalation protections.
 - Business creation and explicit member-to-business access grants/revocation.
 - Tenant-scoped Mongo repository wrapper and immutable tenant ownership fields.
 - Integration connection metadata lifecycle; records accept only opaque managed-vault references and remain pending verification.
 - Fail-closed secret-store interface; no plaintext database fallback.
-- Agent identities, scoped tool grants, approval request/decision records, and execution-time lookup of persisted approval for high-impact actions.
+- Agent identities, scoped tool grants, approval request/decision records, and atomic one-time consumption of persisted approvals for high-impact actions.
+- Workspace admins cannot grant admin privileges or invite additional admins; owner-only admin elevation is enforced.
 - Audit event creation with recursive credential-key redaction.
 - Unit tests for token verification, tenant scoping, approval enforcement, invitation token hashing, and vault fail-closed behavior.
 - CI now provisions MongoDB and runs persisted cross-workspace boundary tests.
