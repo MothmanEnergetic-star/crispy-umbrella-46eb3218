@@ -123,8 +123,8 @@ def accept_invitation(
     principal: Principal = Depends(get_principal),
 ):
     db = request.app.state.db
-    if not principal.email:
-        raise HTTPException(status_code=403, detail="Verified account email required")
+    if not principal.email or not principal.email_verified:
+        raise HTTPException(status_code=403, detail="Provider-verified account email required")
     digest = sha256(payload.token.encode()).hexdigest()
     now = datetime.now(timezone.utc)
     invitation = db.invitations.find_one({
