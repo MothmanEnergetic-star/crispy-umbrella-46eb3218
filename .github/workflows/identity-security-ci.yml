@@ -1,0 +1,36 @@
+name: Identity Security CI
+
+on:
+  push:
+    branches:
+      - implementation/identity-security-gate-1
+  pull_request:
+    branches:
+      - milestone/identity-security-foundation
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - name: Install backend and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Lint
+        run: ruff check app tests
+      - name: Run security foundation tests
+        run: pytest -q
