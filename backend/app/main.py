@@ -27,6 +27,7 @@ def create_app() -> FastAPI:
         app.state.db.audit_events.create_index([("workspace_id", 1), ("timestamp", -1)])
         app.state.db.memberships.create_index([("workspace_id", 1), ("user_id", 1)], unique=True)
         app.state.db.invitations.create_index("token_hash", unique=True)
+        app.state.db.invitations.create_index("expires_at", expireAfterSeconds=0)
         app.state.db.integration_connections.create_index([("workspace_id", 1), ("provider", 1)])
 
     @app.on_event("shutdown")
