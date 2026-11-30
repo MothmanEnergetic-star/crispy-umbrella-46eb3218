@@ -2,33 +2,34 @@
 
 Status: **IN PROGRESS — NOT ACCEPTED**
 
-This branch introduces the first executable backend slice for Identity & Security Foundation.
+This branch now contains a broader executable FastAPI + MongoDB identity/security backend slice. A passing CI run is necessary but is not production acceptance.
 
-## Implemented in this slice
-- FastAPI backend scaffold using MongoDB.
-- OIDC JWT verification against configured issuer, audience and JWKS endpoint.
-- Required signed-token claims: `iss`, `aud`, `exp`, `sub`, and `jti`.
-- Server-side session revocation using a MongoDB denylist with TTL expiry.
-- Workspace membership and business-access checks derived from the verified subject.
-- Tenant-scoped Mongo repository wrapper for reads, inserts, updates and deletes.
-- Immutable tenant ownership fields on update.
-- Audit-event writer with recursive credential-key redaction.
-- Agent tool-grant authorization helper with approval gates for high-impact actions.
-- Initial unit tests and GitHub Actions CI.
+## Implemented in this branch
+- OIDC JWT signature, issuer, audience, expiry, required-claim and asymmetric-algorithm verification.
+- Server-side session revocation denylist with MongoDB TTL expiry.
+- Workspace creation and owner membership bootstrap.
+- One-time, hashed workspace invitations with seven-day expiry and verified-email acceptance.
+- Workspace role administration with owner/admin restrictions and self-escalation protections.
+- Business creation and explicit member-to-business access grants/revocation.
+- Tenant-scoped Mongo repository wrapper and immutable tenant ownership fields.
+- Integration connection metadata lifecycle; records accept only opaque managed-vault references and remain pending verification.
+- Fail-closed secret-store interface; no plaintext database fallback.
+- Agent identities, scoped tool grants, approval request/decision records, and execution-time lookup of persisted approval for high-impact actions.
+- Audit event creation with recursive credential-key redaction.
+- Unit tests for token verification, tenant scoping, approval enforcement, invitation token hashing, and vault fail-closed behavior.
+- CI now provisions MongoDB and runs persisted cross-workspace boundary tests.
 
 ## Not yet implemented / must not be treated as complete
-- The OIDC issuer, audience and JWKS URL have not been configured against the actual managed identity provider.
-- No login UI, OAuth redirect/callback, account recovery or MFA policy is included; these remain with the selected managed identity provider.
-- Session revocation requires the provider-issued token to include a unique `jti` and the API to receive revocation requests. Provider logout/revocation webhook integration is not yet configured.
-- Workspace creation, invitations, role administration and business-access management routes are not yet implemented.
-- A production managed-secret-store adapter and integration credential lifecycle are not yet connected.
-- Agent grant persistence, human-approval records and execution-service enforcement are not yet wired into workers.
-- Audit retention, tamper-evidence, alerting, and restricted audit administration remain deployment tasks.
-- No live MongoDB integration tests or cross-tenant persisted-data tests have run.
-- No production deployment or provider handshake has been performed.
+- Actual managed identity-provider issuer/audience/JWKS configuration and a real provider handshake.
+- Provider login UI, OAuth callback, recovery, MFA policy, and provider logout/revocation integration.
+- A production managed-secret-store adapter, provider credential exchange, rotation, expiry monitoring, and real connect/disconnect handshake.
+- Worker/agent execution-service integration that calls `authorize_agent_tool` on every tool invocation.
+- Audit tamper-evidence, retention policy, alerting, and hardened audit administration.
+- Full API-level authorization test matrix and a successful run of the newly added live MongoDB integration test on this branch.
+- Production deployment, security review, and reviewer sign-off.
 
-## Required configuration
-Copy `backend/.env.example` to a secret-managed runtime configuration and set the exact issuer, API audience, JWKS endpoint and MongoDB URI from the selected host/provider. Do not use the example identity URL. Do not commit real credentials.
+## Required external configuration
+The deployment owner must select/provide the managed OIDC provider and exact issuer, API audience, JWKS endpoint, and MongoDB deployment. A managed secret-store provider and runtime identity/permissions must also be selected. Store values in the deployment secret manager; never commit credentials.
 
 ## Acceptance
-The CI unit tests are necessary but insufficient. Gate 1 remains blocked until the managed identity provider is verified, live MongoDB boundary tests pass, credential storage is connected to a managed vault, and all acceptance evidence in `identity-security-foundation.md` is reviewed.
+Gate 1 remains blocked until the actual identity provider is verified, the live MongoDB boundary suite passes, a managed vault adapter is connected, all agent execution paths enforce grants and persisted approvals, and the complete acceptance matrix in `identity-security-foundation.md` is reviewed.
