@@ -4,9 +4,11 @@ import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import HTTPException
+from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.security import verify_access_token
+from app.main import app
 
 
 class FakeSigningKey:
@@ -91,3 +93,19 @@ def test_hmac_algorithm_configuration_is_rejected(settings):
     settings.oidc_algorithms = "HS256"
     with pytest.raises(HTTPException):
         verify_access_token("not-a-token", settings, FakeRevocations(), FakeJwks("unused"))
+
+def test_wrong_issuer_is_rejected(signing_key, settings):
+    token = make_token(signing_key, iss="https://attacker.example/")
+    with pytest.raises(HTTPException):
+        verify_access_token(token, settings, FakeRevocations(), FakeJwks(signing_key.public_key()))
+
+
+def test_expired_token_is_rejected(signing_key, settings):
+    token = make_token(signing_key, exp=datetime.now(timezone.utc) - timedelta(minutes=1))
+    with pytest.raises(HTTPException):
+        verify_access_token(token, settings, FakeRevocations(), FakeJwks(signing_key.public_key()))
+
+
+def test_anonymous_request_is_rejected():
+    response = TestClient(app).get("/v1/me")
+    assert response.status_code == 401
